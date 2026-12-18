@@ -15,8 +15,15 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('should return API banner', () => {
+      expect(appController.getHello()).toBe('Issue Tracker API');
+    });
+
+    it('should return health status', () => {
+      expect(appController.getHealth()).toEqual({
+        status: 'ok',
+        service: 'issue-tracker-backend',
+      });
     });
   });
 });

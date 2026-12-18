@@ -1,0 +1,314 @@
+{
+  "backend/.oxlintrc.json": {
+    "mtime": 1797305432.3145914,
+    "seen": 1797592208.1345522,
+    "ast_hash": "71b98c39158b9a6ff3f275d45635c59c",
+    "semantic_hash": ""
+  },
+  "backend/drizzle.config.ts": {
+    "mtime": 1797592091.8792045,
+    "seen": 1797592208.1345577,
+    "ast_hash": "54544773956be13ff48922b6babcc338",
+    "semantic_hash": ""
+  },
+  "backend/nest-cli.json": {
+    "mtime": 1797305432.3154244,
+    "seen": 1797592208.1345603,
+    "ast_hash": "b6c9c4b64b7092bea720263a47b574cf",
+    "semantic_hash": ""
+  },
+  "backend/package.json": {
+    "mtime": 1797592091.8872046,
+    "seen": 1797592208.1345615,
+    "ast_hash": "81c83fa7b05dcd9d4f96b37078f4215c",
+    "semantic_hash": ""
+  },
+  "backend/src/app.controller.spec.ts": {
+    "mtime": 1797592091.9232047,
+    "seen": 1797592208.1345625,
+    "ast_hash": "7fc38e9426b87f719742aa0ea008e158",
+    "semantic_hash": ""
+  },
+  "backend/src/app.controller.ts": {
+    "mtime": 1797592091.9112046,
+    "seen": 1797592208.1345637,
+    "ast_hash": "9110d9e81ea9fff863db6e640f761b15",
+    "semantic_hash": ""
+  },
+  "backend/src/app.module.ts": {
+    "mtime": 1797592091.8952045,
+    "seen": 1797592208.1345646,
+    "ast_hash": "bea8da5002fb5aa1168fb27e3cc01abb",
+    "semantic_hash": ""
+  },
+  "backend/src/app.service.ts": {
+    "mtime": 1797592091.9152045,
+    "seen": 1797592208.1345656,
+    "ast_hash": "0546eb20d04b9d841c31154716a1b09d",
+    "semantic_hash": ""
+  },
+  "backend/src/db/schema.ts": {
+    "mtime": 1797592091.8712046,
+    "seen": 1797592208.1345663,
+    "ast_hash": "91dbff2633eaa6aad52ed6e3f640b70e",
+    "semantic_hash": ""
+  },
+  "backend/src/main.ts": {
+    "mtime": 1797592091.9032047,
+    "seen": 1797592208.1345673,
+    "ast_hash": "26e63b0ea585bc37553fd625fb88b70e",
+    "semantic_hash": ""
+  },
+  "backend/src/types/d.types.ts": {
+    "mtime": 1797317585.0963123,
+    "seen": 1797592208.1345682,
+    "ast_hash": "4484c4e9c17de1c182d764672b72a70f",
+    "semantic_hash": ""
+  },
+  "backend/test/app.e2e-spec.ts": {
+    "mtime": 1797592097.2272038,
+    "seen": 1797592208.1345692,
+    "ast_hash": "a4e9b48d248c10eab29ba12f4accf77e",
+    "semantic_hash": ""
+  },
+  "backend/tsconfig.build.json": {
+    "mtime": 1797305432.315598,
+    "seen": 1797592208.13457,
+    "ast_hash": "ec778f0251ce9c58bc38be504c852d39",
+    "semantic_hash": ""
+  },
+  "backend/tsconfig.json": {
+    "mtime": 1797305432.3157816,
+    "seen": 1797592208.1345708,
+    "ast_hash": "f8060d50a535b53dafc3c5269fae3672",
+    "semantic_hash": ""
+  },
+  "backend/vitest.config.e2e.ts": {
+    "mtime": 1797305432.3159773,
+    "seen": 1797592208.1345718,
+    "ast_hash": "bac9aae0eca29868f2b4701e7ab7c8ef",
+    "semantic_hash": ""
+  },
+  "backend/vitest.config.ts": {
+    "mtime": 1797305432.3161566,
+    "seen": 1797592208.1345725,
+    "ast_hash": "f3debe4546f6a6ade2212018db31296b",
+    "semantic_hash": ""
+  },
+  "docker-compose.yml": {
+    "mtime": 1797591632.075277,
+    "seen": 1797592208.1345735,
+    "ast_hash": "0869e2826242889217997f2f2adce2e5",
+    "semantic_hash": ""
+  },
+  "frontend/eslint.config.mjs": {
+    "mtime": 1797592161.805252,
+    "seen": 1797592208.1345744,
+    "ast_hash": "dfa1f5f6a7037bf39dc510f30b180002",
+    "semantic_hash": ""
+  },
+  "frontend/next.config.ts": {
+    "mtime": 1797592161.811387,
+    "seen": 1797592208.1345751,
+    "ast_hash": "59ace8843cd0f04a4328b2189aead87b",
+    "semantic_hash": ""
+  },
+  "frontend/package.json": {
+    "mtime": 1797592161.811387,
+    "seen": 1797592208.1345758,
+    "ast_hash": "438d2fbf65f4ddb5696d270c4599de3d",
+    "semantic_hash": ""
+  },
+  "frontend/src/app/layout.tsx": {
+    "mtime": 1797592161.8055835,
+    "seen": 1797592208.1345766,
+    "ast_hash": "70f839ece80281c576701dc08f055685",
+    "semantic_hash": ""
+  },
+  "frontend/src/app/page.tsx": {
+    "mtime": 1797592161.811387,
+    "seen": 1797592208.1345775,
+    "ast_hash": "7960d56e7fc48ecd789e2fd32155fa90",
+    "semantic_hash": ""
+  },
+  "frontend/tsconfig.json": {
+    "mtime": 1797592161.811387,
+    "seen": 1797592208.1345785,
+    "ast_hash": "ee17fd1c97c735e9f3564e3f5251f125",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797592196.3391895,
+    "seen": 1797592208.1345792,
+    "ast_hash": "ae596def4486e24aefff1915727a0cc9",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-auth/SKILL.md": {
+    "mtime": 1797305449.6665678,
+    "seen": 1797592208.1345801,
+    "ast_hash": "36353293f684d61738399f3fef0f7b42",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-auth/references/authentication.md": {
+    "mtime": 1797305449.6677794,
+    "seen": 1797592208.134581,
+    "ast_hash": "776069437ed9c2b70851bbbe5d41d13c",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-auth/references/authorization.md": {
+    "mtime": 1797305449.667454,
+    "seen": 1797592208.1345818,
+    "ast_hash": "f7447828c68c6b53525d177f51913d66",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-data/SKILL.md": {
+    "mtime": 1797305449.6690874,
+    "seen": 1797592208.1345828,
+    "ast_hash": "5ed00b4d7674e0a2c12a2e6451bb01cc",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-data/references/data.md": {
+    "mtime": 1797305449.6697345,
+    "seen": 1797592208.1345835,
+    "ast_hash": "f71ebbfcd196e1f241090eaaca447386",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-feature/SKILL.md": {
+    "mtime": 1797305449.6706724,
+    "seen": 1797592208.1345847,
+    "ast_hash": "98a5ff057ec239b6efc7d5e6563d864c",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-feature/references/http.md": {
+    "mtime": 1797305449.671863,
+    "seen": 1797592208.1345856,
+    "ast_hash": "f6d28a6385411d0b6a89603e13487c08",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-feature/references/modules.md": {
+    "mtime": 1797305449.671202,
+    "seen": 1797592208.1345863,
+    "ast_hash": "821f3e766b60e73bc8d2f26ed99ff3aa",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-feature/references/structure.md": {
+    "mtime": 1797305449.671202,
+    "seen": 1797592208.134587,
+    "ast_hash": "16b8a754c7aee73b2c1cdab2f467ae84",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-feature/references/validation.md": {
+    "mtime": 1797305449.671202,
+    "seen": 1797592208.1345882,
+    "ast_hash": "239303bb8c93baa4dee97088e74f2714",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-production/SKILL.md": {
+    "mtime": 1797305449.67272,
+    "seen": 1797592208.134589,
+    "ast_hash": "58131499e4e1490f2c5fdadf0ade0b69",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-production/references/production.md": {
+    "mtime": 1797305449.6732466,
+    "seen": 1797592208.1345897,
+    "ast_hash": "aa0815608c3e25a674107560caea7d85",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-testing/SKILL.md": {
+    "mtime": 1797305449.6741383,
+    "seen": 1797592208.1345904,
+    "ast_hash": "b1778f94e560fa500e5b7cb0bf4af61b",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs-testing/references/testing.md": {
+    "mtime": 1797305449.6746125,
+    "seen": 1797592208.1345916,
+    "ast_hash": "fe762b4fe47ea5e8cdf4fa2cd44b9662",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs/SKILL.md": {
+    "mtime": 1797305449.6641932,
+    "seen": 1797592208.1345923,
+    "ast_hash": "0f8d6aed6d2b0ca0e9f8a925a4b776a8",
+    "semantic_hash": ""
+  },
+  "backend/.claude/skills/nestjs/references/docs-map.md": {
+    "mtime": 1797305449.665477,
+    "seen": 1797592208.1345932,
+    "ast_hash": "99e4496c252efed405749c8b41dfff21",
+    "semantic_hash": ""
+  },
+  "backend/AGENTS.md": {
+    "mtime": 1797305432.3149095,
+    "seen": 1797592208.134594,
+    "ast_hash": "bd02731f91b212c927e4c2d8e312a958",
+    "semantic_hash": ""
+  },
+  "backend/CLAUDE.md": {
+    "mtime": 1797305432.3150406,
+    "seen": 1797592208.134595,
+    "ast_hash": "5c27369b226fcf2be8a6cfe52224e767",
+    "semantic_hash": ""
+  },
+  "backend/README.md": {
+    "mtime": 1797305432.3151808,
+    "seen": 1797592208.1345956,
+    "ast_hash": "b5ab181a01040c57865444e357234f73",
+    "semantic_hash": ""
+  },
+  "frontend/AGENTS.md": {
+    "mtime": 1797592188.5271904,
+    "seen": 1797592208.1345973,
+    "ast_hash": "52c86b72e163b3f31eb1ecba5472250d",
+    "semantic_hash": ""
+  },
+  "frontend/README.md": {
+    "mtime": 1797592161.8048959,
+    "seen": 1797592208.1345983,
+    "ast_hash": "f15aaa42d5d299d091b1171097ea56ad",
+    "semantic_hash": ""
+  },
+  "frontend/public/file.svg": {
+    "mtime": 1797592161.8048959,
+    "seen": 1797592208.1345992,
+    "ast_hash": "d09f95206c3fa0bb9bd9fefabfd0ea71",
+    "semantic_hash": ""
+  },
+  "frontend/public/globe.svg": {
+    "mtime": 1797592161.8059187,
+    "seen": 1797592208.1346,
+    "ast_hash": "2aaafa6a49b6563925fe440891e32717",
+    "semantic_hash": ""
+  },
+  "frontend/public/next.svg": {
+    "mtime": 1797592161.805791,
+    "seen": 1797592208.1346009,
+    "ast_hash": "8e061864f388b47f33a1c3780831193e",
+    "semantic_hash": ""
+  },
+  "frontend/public/vercel.svg": {
+    "mtime": 1797592161.8058314,
+    "seen": 1797592208.134602,
+    "ast_hash": "c0af2f507b369b085b35ef4bbe3bcf1e",
+    "semantic_hash": ""
+  },
+  "frontend/public/window.svg": {
+    "mtime": 1797592161.805791,
+    "seen": 1797592208.1346028,
+    "ast_hash": "a2760511c65806022ad20adf74370ff3",
+    "semantic_hash": ""
+  },
+  "backend/package-lock.json": {
+    "mtime": 1797592049.7712111,
+    "seen": 1797592208.1346037,
+    "ast_hash": "6fb56b0fd1eefc800eb294b5e7afa143",
+    "semantic_hash": ""
+  },
+  "frontend/package-lock.json": {
+    "mtime": 1797592187.9351904,
+    "seen": 1797592208.1346047,
+    "ast_hash": "daaa556941d3a5a7dcb9e0d14d1f64d5",
+    "semantic_hash": ""
+  }
+}
