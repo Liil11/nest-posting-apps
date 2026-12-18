@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+graphify-out
 
 # Environment variables
 .env
