@@ -14,3 +14,8 @@ out/
 # Logs & OS files
 *.log
 .DS_Store
+
+# Graphify ephemeral runtime files
+graphify-out/.rebuild.lock
+graphify-out/.pending_changes
+graphify-out/cache/last_query_stamp
