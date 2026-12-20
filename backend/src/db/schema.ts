@@ -24,6 +24,12 @@ export const issuePriorityEnum = pgEnum('issue_priority', [
   'urgent',
 ]);
 
+export const postStatusEnum = pgEnum('post_status', [
+  'draft',
+  'published',
+  'archived',
+]);
+
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
   email: text('email').notNull().unique(),
@@ -98,13 +104,37 @@ export const comments = pgTable('comments', {
     .notNull(),
 });
 
+export const posts = pgTable('posts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  title: text('title').notNull(),
+  slug: text('slug').notNull().unique(),
+  content: text('content').notNull(),
+  excerpt: text('excerpt'),
+  status: postStatusEnum('status').default('draft').notNull(),
+  authorId: uuid('author_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  projectId: uuid('project_id').references(() => projects.id, {
+    onDelete: 'set null',
+  }),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 export const schema = {
   issueStatusEnum,
   issuePriorityEnum,
+  postStatusEnum,
   users,
   projects,
   issues,
   comments,
+  posts,
 };
 
 export type Database = NodePgDatabase<typeof schema>;
