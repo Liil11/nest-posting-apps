@@ -5,7 +5,7 @@ import { Avatar } from '@/components/Avatar';
 import { IssueEmbedCard } from '@/components/IssueEmbedCard';
 import { MentionText } from '@/components/MentionText';
 import { MentionTextarea } from '@/components/MentionTextarea';
-import { formatRelativeTime, getHandle } from '@/lib/mentions';
+import { formatRelativeTime, getHandle, isAiAuthor } from '@/lib/mentions';
 import type { EnrichedIssue, ThreadItem, User } from '@/types/tracker';
 
 interface ThreadCardProps {
@@ -13,7 +13,9 @@ interface ThreadCardProps {
   currentUser: User;
   issues: EnrichedIssue[];
   issueMap: Map<string, EnrichedIssue>;
+  aiThinking: boolean;
   onToggleLike: (threadId: string) => void;
+  onAskAi: (threadId: string) => Promise<void>;
   onUpdateThread: (
     threadId: string,
     payload: { title: string; content: string },
@@ -34,7 +36,9 @@ export function ThreadCard({
   currentUser,
   issues,
   issueMap,
+  aiThinking,
   onToggleLike,
+  onAskAi,
   onUpdateThread,
   onDeleteThread,
   onAddComment,
@@ -42,7 +46,9 @@ export function ThreadCard({
   onDeleteComment,
   onSelectIssue,
 }: ThreadCardProps) {
-  const [commentsOpen, setCommentsOpen] = useState(thread.comments.length > 0);
+  const [commentsOpen, setCommentsOpen] = useState(
+    thread.comments.length > 0 || aiThinking,
+  );
   const [replyText, setReplyText] = useState('');
   const [submittingReply, setSubmittingReply] = useState(false);
 
@@ -55,6 +61,8 @@ export function ThreadCard({
   // Comment editing
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editCommentBody, setEditCommentBody] = useState('');
+
+  const showCommentsSection = commentsOpen || aiThinking;
 
   const embeddedIssues = thread.mentionedIssueCodes
     .map((code) => issueMap.get(code))
@@ -97,14 +105,16 @@ export function ThreadCard({
     setEditCommentBody('');
   };
 
+  const authorIsAi = isAiAuthor(thread.author);
+
   return (
     <article className="px-5 py-5 transition hover:bg-neutral-50/40 dark:hover:bg-neutral-900/20">
       {/* Parent Thread Row */}
       <div className="flex gap-3.5">
         {/* Left Avatar + Vertical Thread Line */}
         <div className="flex flex-col items-center">
-          <Avatar name={thread.author.name} />
-          {commentsOpen && (
+          <Avatar name={thread.author.name} isAi={authorIsAi} />
+          {showCommentsSection && (
             <div className="mt-2 w-0.5 flex-1 rounded-full bg-neutral-200 dark:bg-neutral-800" />
           )}
         </div>
@@ -190,7 +200,9 @@ export function ThreadCard({
                 <button
                   type="button"
                   onClick={() => void saveThreadEdit()}
-                  disabled={savingThread || !editTitle.trim() || !editContent.trim()}
+                  disabled={
+                    savingThread || !editTitle.trim() || !editContent.trim()
+                  }
                   className="rounded-full bg-neutral-950 px-3.5 py-1 text-xs font-medium text-white disabled:opacity-40 dark:bg-white dark:text-neutral-950 cursor-pointer"
                 >
                   {savingThread ? 'Saving...' : 'Save'}
@@ -228,7 +240,7 @@ export function ThreadCard({
           )}
 
           {/* Threads Action Bar */}
-          <div className="mt-3.5 flex items-center gap-5 text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="mt-3.5 flex flex-wrap items-center gap-4 text-xs text-neutral-500 dark:text-neutral-400">
             <button
               type="button"
               onClick={() => onToggleLike(thread.id)}
@@ -256,7 +268,7 @@ export function ThreadCard({
               type="button"
               onClick={() => setCommentsOpen((open) => !open)}
               className="inline-flex items-center gap-1.5 rounded-full py-1 transition hover:text-neutral-900 dark:hover:text-neutral-100 cursor-pointer"
-              aria-expanded={commentsOpen}
+              aria-expanded={showCommentsSection}
             >
               <svg
                 width="17"
@@ -285,34 +297,67 @@ export function ThreadCard({
               className="inline-flex items-center gap-1 rounded-full py-1 transition hover:text-neutral-900 dark:hover:text-neutral-100 cursor-pointer"
             >
               <span className="font-mono font-semibold">#</span>
-              <span>Mention in reply</span>
+              <span>Mention issue</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={aiThinking}
+              onClick={() => {
+                setCommentsOpen(true);
+                void onAskAi(thread.id);
+              }}
+              className="inline-flex items-center gap-1 rounded-full py-1 text-violet-600 transition hover:text-violet-800 disabled:opacity-50 dark:text-violet-400 dark:hover:text-violet-200 cursor-pointer disabled:cursor-wait"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z" />
+              </svg>
+              <span>{aiThinking ? 'Gemini thinking...' : 'Ask @ai'}</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Per-Thread Comment Section */}
-      {commentsOpen && (
+      {showCommentsSection && (
         <div className="mt-2 space-y-3">
           {thread.comments.map((comment, idx) => {
             const isEditing = editingCommentId === comment.id;
+            const commentIsAi = isAiAuthor(comment.author);
             return (
               <div key={comment.id} className="flex gap-3.5">
                 <div className="flex w-9 flex-col items-center">
-                  <Avatar name={comment.author.name} size="sm" />
+                  <Avatar
+                    name={comment.author.name}
+                    size="sm"
+                    isAi={commentIsAi}
+                  />
                   <div
                     className={`mt-1.5 w-0.5 flex-1 rounded-full bg-neutral-200 dark:bg-neutral-800 ${
-                      idx === thread.comments.length - 1 ? 'opacity-60' : ''
+                      idx === thread.comments.length - 1 && !aiThinking
+                        ? 'opacity-60'
+                        : ''
                     }`}
                   />
                 </div>
 
-                <div className="min-w-0 flex-1 rounded-xl border border-neutral-100 bg-neutral-50/60 px-3.5 py-2.5 dark:border-neutral-800/80 dark:bg-neutral-900/40">
-                  <div className="flex items-center justify-between gap-2 text-xs">
+                <div
+                  className={`min-w-0 flex-1 rounded-xl border px-3.5 py-2.5 ${
+                    commentIsAi
+                      ? 'border-violet-200/80 bg-violet-50/40 dark:border-violet-900/60 dark:bg-violet-950/25'
+                      : 'border-neutral-100 bg-neutral-50/60 dark:border-neutral-800/80 dark:bg-neutral-900/40'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-1.5">
                       <span className="font-semibold text-neutral-900 dark:text-neutral-100">
                         {comment.author.name}
                       </span>
+                      {commentIsAi && (
+                        <span className="rounded-full bg-violet-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-violet-700 dark:bg-violet-900/60 dark:text-violet-300">
+                          3.5 Flash-Lite
+                        </span>
+                      )}
                       <span className="text-neutral-400">·</span>
                       <span className="text-neutral-400">
                         {formatRelativeTime(comment.createdAt)}
@@ -325,16 +370,18 @@ export function ThreadCard({
                           via #{comment.sourceIssueCode}
                         </span>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingCommentId(comment.id);
-                          setEditCommentBody(comment.body);
-                        }}
-                        className="text-[11px] text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 cursor-pointer"
-                      >
-                        Edit
-                      </button>
+                      {!commentIsAi && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCommentId(comment.id);
+                            setEditCommentBody(comment.body);
+                          }}
+                          className="text-[11px] text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() =>
@@ -355,7 +402,9 @@ export function ThreadCard({
                         issues={issues}
                         rows={2}
                         compact
-                        onSubmitShortcut={() => void saveCommentEdit(comment.id)}
+                        onSubmitShortcut={() =>
+                          void saveCommentEdit(comment.id)
+                        }
                       />
                       <div className="flex justify-end gap-2">
                         <button
@@ -388,6 +437,20 @@ export function ThreadCard({
             );
           })}
 
+          {/* Gemini Thinking Row */}
+          {aiThinking && (
+            <div className="flex gap-3.5">
+              <div className="flex w-9 flex-col items-center">
+                <Avatar name="Gemini AI" size="sm" isAi />
+                <div className="mt-1.5 w-0.5 flex-1 rounded-full bg-violet-200 dark:bg-violet-900" />
+              </div>
+              <div className="flex flex-1 items-center gap-2 rounded-xl border border-violet-200/80 bg-violet-50/40 px-3.5 py-2.5 text-xs text-violet-700 dark:border-violet-900/60 dark:bg-violet-950/25 dark:text-violet-300">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-violet-500" />
+                <span>Gemini 3.5 Flash-Lite is drafting a reply...</span>
+              </div>
+            </div>
+          )}
+
           {/* Inline Reply Composer */}
           <div className="flex gap-3.5 pt-1">
             <div className="flex w-9 flex-col items-center pt-1">
@@ -401,7 +464,7 @@ export function ThreadCard({
                 issues={issues}
                 rows={2}
                 compact
-                placeholder={`Reply to ${thread.author.name.split(' ')[0]}... Type # to mention an issue`}
+                placeholder={`Reply to ${thread.author.name.split(' ')[0]}... Type # for issues or @ai for Gemini`}
                 onSubmitShortcut={() => void submitReply()}
               />
               <div className="mt-2 flex items-center justify-between border-t border-neutral-100 pt-2 dark:border-neutral-900">

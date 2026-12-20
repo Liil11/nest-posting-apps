@@ -5,6 +5,7 @@ import { getInitials } from '@/lib/mentions';
 interface AvatarProps {
   name: string;
   size?: 'sm' | 'md';
+  isAi?: boolean;
 }
 
 const TONES = [
@@ -22,8 +23,27 @@ function toneFor(name: string): string {
   return TONES[Math.abs(hash) % TONES.length];
 }
 
-export function Avatar({ name, size = 'md' }: AvatarProps) {
+export function Avatar({ name, size = 'md', isAi = false }: AvatarProps) {
   const dims = size === 'sm' ? 'h-7 w-7 text-[11px]' : 'h-9 w-9 text-xs';
+
+  if (isAi) {
+    return (
+      <div
+        aria-hidden="true"
+        className={`${dims} shrink-0 rounded-full bg-gradient-to-br from-indigo-500 via-violet-500 to-sky-500 text-white flex items-center justify-center shadow-xs ring-1 ring-violet-400/40 select-none`}
+      >
+        <svg
+          width={size === 'sm' ? 14 : 17}
+          height={size === 'sm' ? 14 : 17}
+          viewBox="0 0 24 24"
+          fill="currentColor"
+        >
+          <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z" />
+        </svg>
+      </div>
+    );
+  }
+
   return (
     <div
       aria-hidden="true"

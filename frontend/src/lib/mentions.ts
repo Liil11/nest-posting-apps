@@ -1,10 +1,16 @@
 import type { IssuePriority, IssueStatus } from '@/types/tracker';
 
+export const AI_COMPANION_EMAIL = 'gemini@ai.local';
+export const AI_COMPANION_MODEL = 'gemini-3.5-flash-lite';
+
 const ISSUE_MENTION_REGEX = /#([A-Z][A-Z0-9]*-\d+)/g;
+const AI_MENTION_DETECT_REGEX = /(?:^|\s)@(?:ai|gemini)\b/i;
+const COMBINED_MENTION_REGEX = /#([A-Z][A-Z0-9]*-\d+)|@(ai|gemini)\b/gi;
 
 export type TextSegment =
   | { type: 'text'; value: string }
-  | { type: 'mention'; code: string; raw: string };
+  | { type: 'mention'; code: string; raw: string }
+  | { type: 'ai'; raw: string };
 
 /** Extract unique issue codes like "CORE-1" from text containing "#CORE-1". */
 export function extractIssueCodes(text: string): string[] {
@@ -15,21 +21,38 @@ export function extractIssueCodes(text: string): string[] {
   return Array.from(seen);
 }
 
-/** Split text into plain strings and clickable #ISSUE-123 mention tokens. */
+/** Check if text mentions the AI companion via @ai or @gemini. */
+export function hasAiMention(text: string): boolean {
+  return AI_MENTION_DETECT_REGEX.test(text);
+}
+
+/** Check whether a user record belongs to the Gemini AI companion. */
+export function isAiAuthor(user: { email: string }): boolean {
+  return user.email === AI_COMPANION_EMAIL;
+}
+
+/** Split text into plain strings, #ISSUE-123 chips, and @ai/@gemini chips. */
 export function parseMentionSegments(text: string): TextSegment[] {
   const segments: TextSegment[] = [];
   let lastIndex = 0;
 
-  for (const match of text.matchAll(ISSUE_MENTION_REGEX)) {
+  for (const match of text.matchAll(COMBINED_MENTION_REGEX)) {
     const index = match.index ?? 0;
     if (index > lastIndex) {
       segments.push({ type: 'text', value: text.slice(lastIndex, index) });
     }
-    segments.push({
-      type: 'mention',
-      code: match[1],
-      raw: match[0],
-    });
+    if (match[1]) {
+      segments.push({
+        type: 'mention',
+        code: match[1].toUpperCase(),
+        raw: match[0],
+      });
+    } else if (match[2]) {
+      segments.push({
+        type: 'ai',
+        raw: match[0],
+      });
+    }
     lastIndex = index + match[0].length;
   }
 
@@ -81,8 +104,7 @@ export const STATUS_META: Record<
   todo: {
     label: 'To Do',
     dotClass: 'bg-sky-500',
-    badgeClass:
-      'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
+    badgeClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
   },
   in_progress: {
     label: 'In Progress',
@@ -111,5 +133,8 @@ export const PRIORITY_META: Record<
   low: { label: 'Low', className: 'text-neutral-500 dark:text-neutral-400' },
   medium: { label: 'Medium', className: 'text-sky-600 dark:text-sky-400' },
   high: { label: 'High', className: 'text-amber-600 dark:text-amber-400' },
-  urgent: { label: 'Urgent', className: 'text-rose-600 dark:text-rose-400 font-semibold' },
+  urgent: {
+    label: 'Urgent',
+    className: 'text-rose-600 dark:text-rose-400 font-semibold',
+  },
 };

@@ -96,11 +96,28 @@ export interface ThreadItem {
   liked?: boolean;
 }
 
+export interface AiStatus {
+  configured: boolean;
+  model: string;
+  handles: string[];
+  companion: {
+    name: string;
+    email: string;
+  };
+}
+
+export interface AiRespondResult {
+  comment: CommentRecord;
+  author: User;
+  model: string;
+}
+
 export interface TrackerDataset {
   users: User[];
   projects: Project[];
   issues: EnrichedIssue[];
   threads: ThreadItem[];
+  aiStatus: AiStatus;
   source: 'api' | 'fallback';
   apiUrl: string;
   error?: string;

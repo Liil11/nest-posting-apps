@@ -12,11 +12,19 @@ import {
   deleteCommentApi,
   deletePostApi,
   loadTrackerDataset,
+  requestAiReplyApi,
   updateCommentApi,
   updateIssueApi,
   updatePostApi,
 } from '@/lib/api';
-import { extractIssueCodes, STATUS_META } from '@/lib/mentions';
+import {
+  AI_COMPANION_EMAIL,
+  AI_COMPANION_MODEL,
+  extractIssueCodes,
+  hasAiMention,
+  isAiAuthor,
+  STATUS_META,
+} from '@/lib/mentions';
 import type {
   EnrichedIssue,
   IssuePriority,
@@ -35,12 +43,24 @@ const GUEST_USER: User = {
   updatedAt: new Date().toISOString(),
 };
 
+const PREVIEW_AI_USER: User = {
+  id: 'preview-gemini-ai',
+  email: AI_COMPANION_EMAIL,
+  name: 'Gemini AI',
+  avatarUrl: null,
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+};
+
 export function ThreadFeedApp() {
   const [dataset, setDataset] = useState<TrackerDataset | null>(null);
   const [threads, setThreads] = useState<ThreadItem[]>([]);
   const [issuesList, setIssuesList] = useState<EnrichedIssue[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [thinkingThreads, setThinkingThreads] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   // Filters & navigation
   const [activeProjectId, setActiveProjectId] = useState<string>('all');
@@ -68,7 +88,8 @@ export function ThreadFeedApp() {
     setDataset(data);
     setThreads(data.threads);
     setIssuesList(data.issues);
-    setCurrentUserId((prev) => prev || data.users[0]?.id || GUEST_USER.id);
+    const firstHuman = data.users.find((u) => !isAiAuthor(u)) ?? data.users[0];
+    setCurrentUserId((prev) => prev || firstHuman?.id || GUEST_USER.id);
     setNewIssueProjectId((prev) => prev || data.projects[0]?.id || '');
   };
 
@@ -93,12 +114,19 @@ export function ThreadFeedApp() {
   }, []);
 
   const isLiveApi = dataset?.source === 'api';
-  const users = useMemo(() => dataset?.users ?? [], [dataset?.users]);
+  const aiStatus = dataset?.aiStatus;
+  const humanUsers = useMemo(
+    () => (dataset?.users ?? []).filter((u) => !isAiAuthor(u)),
+    [dataset?.users],
+  );
   const projects = useMemo(() => dataset?.projects ?? [], [dataset?.projects]);
 
   const currentUser = useMemo(
-    () => users.find((u) => u.id === currentUserId) ?? users[0] ?? GUEST_USER,
-    [users, currentUserId],
+    () =>
+      humanUsers.find((u) => u.id === currentUserId) ??
+      humanUsers[0] ??
+      GUEST_USER,
+    [humanUsers, currentUserId],
   );
 
   const issueMap = useMemo(
@@ -144,6 +172,81 @@ export function ThreadFeedApp() {
     });
   }, [threads, activeProjectId, activeIssueCode]);
 
+  const setThreadThinking = (threadId: string, thinking: boolean) => {
+    setThinkingThreads((prev) => {
+      const next = new Set(prev);
+      if (thinking) next.add(threadId);
+      else next.delete(threadId);
+      return next;
+    });
+  };
+
+  const triggerAiReply = async (threadId: string, prompt?: string) => {
+    setThreadThinking(threadId, true);
+    setActionError(null);
+    try {
+      if (isLiveApi && !threadId.startsWith('local-')) {
+        const { comment, author } = await requestAiReplyApi(threadId, prompt);
+        const mentionedCodes = extractIssueCodes(comment.body);
+        setThreads((prev) =>
+          prev.map((t) =>
+            t.id === threadId
+              ? {
+                  ...t,
+                  mentionedIssueCodes: Array.from(
+                    new Set([...t.mentionedIssueCodes, ...mentionedCodes]),
+                  ),
+                  comments: [
+                    ...t.comments,
+                    {
+                      id: comment.id,
+                      body: comment.body,
+                      author,
+                      createdAt: comment.createdAt,
+                      mentionedIssueCodes: mentionedCodes,
+                    },
+                  ],
+                }
+              : t,
+          ),
+        );
+      } else {
+        // Offline preview response when backend isn't reachable
+        const codes = extractIssueCodes(prompt ?? '');
+        const issueHint =
+          codes.length > 0
+            ? `Regarding ${codes.map((c) => `#${c}`).join(', ')}, `
+            : '';
+        const previewBody = `${issueHint}start the NestJS backend with GEMINI_API_KEY in backend/.env to get live responses from ${AI_COMPANION_MODEL}.`;
+        setThreads((prev) =>
+          prev.map((t) =>
+            t.id === threadId
+              ? {
+                  ...t,
+                  comments: [
+                    ...t.comments,
+                    {
+                      id: `comment-ai-${crypto.randomUUID()}`,
+                      body: previewBody,
+                      author: PREVIEW_AI_USER,
+                      createdAt: new Date().toISOString(),
+                      mentionedIssueCodes: codes,
+                    },
+                  ],
+                }
+              : t,
+          ),
+        );
+      }
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Gemini AI failed to respond',
+      );
+    } finally {
+      setThreadThinking(threadId, false);
+    }
+  };
+
   const handleCreateThread = async () => {
     const trimmedContent = newContent.trim();
     if (!trimmedContent || creatingThread) return;
@@ -154,6 +257,7 @@ export function ThreadFeedApp() {
       'New thread';
     const project = projects.find((p) => p.id === newProjectId) ?? null;
     const mentionedCodes = extractIssueCodes(trimmedContent);
+    const shouldAskAi = hasAiMention(trimmedContent);
 
     setCreatingThread(true);
     setActionError(null);
@@ -192,6 +296,10 @@ export function ThreadFeedApp() {
       setNewContent('');
       setNewProjectId('');
       setComposerExpanded(false);
+
+      if (shouldAskAi) {
+        void triggerAiReply(id, trimmedContent);
+      }
     } catch (err) {
       setActionError(
         err instanceof Error ? err.message : 'Failed to create thread',
@@ -271,6 +379,7 @@ export function ThreadFeedApp() {
     const firstMentionedIssue = mentionedInComment
       .map((code) => issueMap.get(code))
       .find(Boolean);
+    const shouldAskAi = hasAiMention(body);
 
     try {
       let id = `comment-${crypto.randomUUID()}`;
@@ -310,6 +419,10 @@ export function ThreadFeedApp() {
           };
         }),
       );
+
+      if (shouldAskAi) {
+        void triggerAiReply(threadId, body);
+      }
     } catch (err) {
       setActionError(
         err instanceof Error ? err.message : 'Failed to post comment',
@@ -371,7 +484,8 @@ export function ThreadFeedApp() {
 
   const handleCreateIssue = async () => {
     const trimmed = newIssueTitle.trim();
-    const project = projects.find((p) => p.id === newIssueProjectId) ?? projects[0];
+    const project =
+      projects.find((p) => p.id === newIssueProjectId) ?? projects[0];
     if (!trimmed || !project || creatingIssue) return;
 
     setCreatingIssue(true);
@@ -454,12 +568,12 @@ export function ThreadFeedApp() {
     }
   };
 
-  const focusComposerWithIssue = (code?: string) => {
+  const focusComposerWithToken = (token?: string) => {
     setComposerExpanded(true);
-    if (code) {
+    if (token) {
       setNewContent((prev) => {
-        if (prev.includes(`#${code}`)) return prev;
-        return prev ? `${prev} #${code} ` : `#${code} `;
+        if (prev.includes(token)) return prev;
+        return prev ? `${prev} ${token} ` : `${token} `;
       });
     }
     composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -503,12 +617,23 @@ export function ThreadFeedApp() {
 
           <button
             type="button"
-            onClick={() => focusComposerWithIssue()}
+            onClick={() => focusComposerWithToken()}
             title="New thread"
             className="flex h-11 w-11 items-center justify-center rounded-xl bg-neutral-100 text-neutral-900 transition hover:bg-neutral-200 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => focusComposerWithToken('@ai')}
+            title="Ask @ai (Gemini 3.5 Flash-Lite)"
+            className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-600 transition hover:bg-violet-100 dark:bg-violet-950/60 dark:text-violet-300 dark:hover:bg-violet-900/60 cursor-pointer"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z" />
             </svg>
           </button>
 
@@ -542,7 +667,7 @@ export function ThreadFeedApp() {
         <main className="w-full max-w-[640px]">
           {/* Sticky Top Bar */}
           <header className="sticky top-0 z-10 -mx-2 mb-3 flex flex-wrap items-center justify-between gap-2 bg-neutral-50/90 px-2 py-2.5 backdrop-blur-md dark:bg-[#0a0a0a]/90">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base font-semibold tracking-tight">
                 Threads
               </h1>
@@ -567,10 +692,33 @@ export function ThreadFeedApp() {
                   {isLiveApi ? 'Live API' : 'Offline Preview'}
                 </span>
               )}
+
+              {aiStatus && (
+                <span
+                  title={
+                    aiStatus.configured
+                      ? `Mention @ai or @gemini (${aiStatus.model})`
+                      : 'Add GEMINI_API_KEY in backend/.env to enable @ai'
+                  }
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                    aiStatus.configured
+                      ? 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300'
+                      : 'bg-neutral-200/70 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
+                  }`}
+                >
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z" />
+                  </svg>
+                  <span>
+                    @ai{' '}
+                    {aiStatus.configured ? '3.5 Flash-Lite' : '(no API key)'}
+                  </span>
+                </span>
+              )}
             </div>
 
             {/* Active User Switcher */}
-            {users.length > 0 && (
+            {humanUsers.length > 0 && (
               <label className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
                 <span className="hidden sm:inline">Acting as</span>
                 <select
@@ -578,7 +726,7 @@ export function ThreadFeedApp() {
                   onChange={(e) => setCurrentUserId(e.target.value)}
                   className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-200"
                 >
-                  {users.map((u) => (
+                  {humanUsers.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.name}
                     </option>
@@ -676,7 +824,9 @@ export function ThreadFeedApp() {
                       onClick={() => setComposerExpanded(true)}
                       className="flex w-full items-center justify-between py-1.5 text-left text-sm text-neutral-400 transition hover:text-neutral-600 dark:hover:text-neutral-300 cursor-text"
                     >
-                      <span>What&apos;s new? Type # to mention an issue...</span>
+                      <span>
+                        What&apos;s new? Type # for issues or @ai for Gemini...
+                      </span>
                       <span className="rounded-full border border-neutral-200 px-3 py-1 text-xs font-medium text-neutral-700 dark:border-neutral-800 dark:text-neutral-300">
                         Post
                       </span>
@@ -714,7 +864,7 @@ export function ThreadFeedApp() {
                         onChange={setNewContent}
                         issues={issuesList}
                         rows={3}
-                        placeholder="Share an update and type # to mention issues like #CORE-1..."
+                        placeholder="Share an update — type # for issues (#CORE-1) or @ai to summon Gemini 3.5 Flash-Lite..."
                         onSubmitShortcut={() => void handleCreateThread()}
                       />
 
@@ -761,8 +911,9 @@ export function ThreadFeedApp() {
                   No threads match this filter yet.
                 </p>
                 <p className="mt-1 text-xs text-neutral-500">
-                  Start a new conversation or mention an issue with{' '}
-                  <code className="font-mono">#CORE-1</code>.
+                  Start a new conversation, mention{' '}
+                  <code className="font-mono">#CORE-1</code>, or ask{' '}
+                  <code className="font-mono">@ai</code>.
                 </p>
                 <button
                   type="button"
@@ -784,7 +935,14 @@ export function ThreadFeedApp() {
                     currentUser={currentUser}
                     issues={issuesList}
                     issueMap={issueMap}
+                    aiThinking={thinkingThreads.has(thread.id)}
                     onToggleLike={handleToggleLike}
+                    onAskAi={(id) =>
+                      triggerAiReply(
+                        id,
+                        '@ai Summarize this thread and suggest the next step for any mentioned issues.',
+                      )
+                    }
                     onUpdateThread={handleUpdateThread}
                     onDeleteThread={handleDeleteThread}
                     onAddComment={handleAddComment}
@@ -800,135 +958,169 @@ export function ThreadFeedApp() {
 
         {/* Right Side Panel: Trackable Issues Directory (Desktop XL) */}
         <aside className="hidden w-72 shrink-0 pt-12 xl:block">
-          <div className="sticky top-16 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800/90 dark:bg-[#121212]">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                  Mentionable Issues
-                </h2>
-                <span className="font-mono text-[11px] text-neutral-400">
-                  {issuesList.length}
-                </span>
+          <div className="sticky top-16 space-y-4">
+            {/* AI Companion Card */}
+            <div className="rounded-2xl border border-violet-200/80 bg-gradient-to-br from-violet-50/80 via-white to-sky-50/60 p-4 dark:border-violet-900/60 dark:from-violet-950/35 dark:via-[#121212] dark:to-sky-950/20">
+              <div className="flex items-center gap-2.5">
+                <Avatar name="Gemini AI" size="sm" isAi />
+                <div>
+                  <div className="text-xs font-semibold text-neutral-950 dark:text-neutral-50">
+                    Gemini AI Companion
+                  </div>
+                  <div className="font-mono text-[10px] text-violet-600 dark:text-violet-300">
+                    {aiStatus?.model ?? AI_COMPANION_MODEL}
+                  </div>
+                </div>
               </div>
-              {projects.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setIssueFormOpen((v) => !v)}
-                  className="rounded-full border border-neutral-200 px-2 py-0.5 text-[11px] font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900 cursor-pointer"
-                >
-                  {issueFormOpen ? 'Close' : '+ New'}
-                </button>
-              )}
+              <p className="mt-2.5 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
+                Mention <code className="font-mono font-semibold">@ai</code> or{' '}
+                <code className="font-mono font-semibold">@gemini</code> in any
+                thread or reply to get issue-aware help.
+              </p>
+              <button
+                type="button"
+                onClick={() => focusComposerWithToken('@ai')}
+                className="mt-3 w-full rounded-full bg-violet-600 py-1.5 text-xs font-medium text-white transition hover:bg-violet-700 cursor-pointer"
+              >
+                Start thread with @ai
+              </button>
             </div>
 
-            {issueFormOpen && projects.length > 0 && (
-              <div className="mt-3 space-y-2 rounded-xl border border-neutral-200 bg-neutral-50/70 p-2.5 dark:border-neutral-800 dark:bg-neutral-900/50">
-                <input
-                  type="text"
-                  value={newIssueTitle}
-                  onChange={(e) => setNewIssueTitle(e.target.value)}
-                  placeholder="Issue title..."
-                  className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-950"
-                />
-                <div className="flex gap-1.5">
-                  <select
-                    value={newIssueProjectId}
-                    onChange={(e) => setNewIssueProjectId(e.target.value)}
-                    className="flex-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[11px] dark:border-neutral-800 dark:bg-neutral-950"
-                  >
-                    {projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.key}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={newIssuePriority}
-                    onChange={(e) =>
-                      setNewIssuePriority(e.target.value as IssuePriority)
-                    }
-                    className="flex-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[11px] dark:border-neutral-800 dark:bg-neutral-950"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
+            {/* Mentionable Issues Card */}
+            <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800/90 dark:bg-[#121212]">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    Mentionable Issues
+                  </h2>
+                  <span className="font-mono text-[11px] text-neutral-400">
+                    {issuesList.length}
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void handleCreateIssue()}
-                  disabled={!newIssueTitle.trim() || creatingIssue}
-                  className="w-full rounded-lg bg-neutral-950 py-1.5 text-xs font-medium text-white disabled:opacity-40 dark:bg-white dark:text-neutral-950 cursor-pointer"
-                >
-                  {creatingIssue ? 'Creating...' : 'Create issue'}
-                </button>
-              </div>
-            )}
-
-            <p className="mt-1.5 text-xs text-neutral-400">
-              Click to inspect, update status, or mention in a thread.
-            </p>
-
-            <div className="mt-3 space-y-2">
-              {issuesList.map((issue) => {
-                const status = STATUS_META[issue.status];
-                const count = issueMentionCounts.get(issue.code) ?? 0;
-                const isFiltered = activeIssueCode === issue.code;
-                return (
-                  <div
-                    key={issue.id}
-                    className={`rounded-xl border p-2.5 transition ${
-                      isFiltered
-                        ? 'border-sky-400 bg-sky-50/50 dark:border-sky-700 dark:bg-sky-950/30'
-                        : 'border-neutral-200/80 hover:border-neutral-300 dark:border-neutral-800 dark:hover:border-neutral-700'
-                    }`}
+                {projects.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setIssueFormOpen((v) => !v)}
+                    className="rounded-full border border-neutral-200 px-2 py-0.5 text-[11px] font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900 cursor-pointer"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedIssueId(issue.id)}
-                      className="w-full text-left cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-neutral-700 dark:text-neutral-200">
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${status.dotClass}`}
-                          />
-                          #{issue.code}
-                        </span>
-                        <span className="text-[10px] text-neutral-400">
-                          {count} {count === 1 ? 'thread' : 'threads'}
-                        </span>
-                      </div>
-                      <p className="mt-1 line-clamp-2 text-xs text-neutral-600 dark:text-neutral-300">
-                        {issue.title}
-                      </p>
-                    </button>
+                    {issueFormOpen ? 'Close' : '+ New'}
+                  </button>
+                )}
+              </div>
 
-                    <div className="mt-2 flex items-center gap-2 border-t border-neutral-100 pt-2 text-[11px] dark:border-neutral-800/80">
-                      <button
-                        type="button"
-                        onClick={() => focusComposerWithIssue(issue.code)}
-                        className="font-medium text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white cursor-pointer"
-                      >
-                        + Mention
-                      </button>
-                      <span className="text-neutral-300 dark:text-neutral-700">·</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActiveIssueCode((prev) =>
-                            prev === issue.code ? null : issue.code,
-                          )
-                        }
-                        className="text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200 cursor-pointer"
-                      >
-                        {isFiltered ? 'Clear filter' : 'Filter feed'}
-                      </button>
-                    </div>
+              {issueFormOpen && projects.length > 0 && (
+                <div className="mt-3 space-y-2 rounded-xl border border-neutral-200 bg-neutral-50/70 p-2.5 dark:border-neutral-800 dark:bg-neutral-900/50">
+                  <input
+                    type="text"
+                    value={newIssueTitle}
+                    onChange={(e) => setNewIssueTitle(e.target.value)}
+                    placeholder="Issue title..."
+                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-950"
+                  />
+                  <div className="flex gap-1.5">
+                    <select
+                      value={newIssueProjectId}
+                      onChange={(e) => setNewIssueProjectId(e.target.value)}
+                      className="flex-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[11px] dark:border-neutral-800 dark:bg-neutral-950"
+                    >
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.key}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={newIssuePriority}
+                      onChange={(e) =>
+                        setNewIssuePriority(e.target.value as IssuePriority)
+                      }
+                      className="flex-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[11px] dark:border-neutral-800 dark:bg-neutral-950"
+                    >
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                      <option value="urgent">Urgent</option>
+                    </select>
                   </div>
-                );
-              })}
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateIssue()}
+                    disabled={!newIssueTitle.trim() || creatingIssue}
+                    className="w-full rounded-lg bg-neutral-950 py-1.5 text-xs font-medium text-white disabled:opacity-40 dark:bg-white dark:text-neutral-950 cursor-pointer"
+                  >
+                    {creatingIssue ? 'Creating...' : 'Create issue'}
+                  </button>
+                </div>
+              )}
+
+              <p className="mt-1.5 text-xs text-neutral-400">
+                Click to inspect, update status, or mention in a thread.
+              </p>
+
+              <div className="mt-3 space-y-2">
+                {issuesList.map((issue) => {
+                  const status = STATUS_META[issue.status];
+                  const count = issueMentionCounts.get(issue.code) ?? 0;
+                  const isFiltered = activeIssueCode === issue.code;
+                  return (
+                    <div
+                      key={issue.id}
+                      className={`rounded-xl border p-2.5 transition ${
+                        isFiltered
+                          ? 'border-sky-400 bg-sky-50/50 dark:border-sky-700 dark:bg-sky-950/30'
+                          : 'border-neutral-200/80 hover:border-neutral-300 dark:border-neutral-800 dark:hover:border-neutral-700'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedIssueId(issue.id)}
+                        className="w-full text-left cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-neutral-700 dark:text-neutral-200">
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${status.dotClass}`}
+                            />
+                            #{issue.code}
+                          </span>
+                          <span className="text-[10px] text-neutral-400">
+                            {count} {count === 1 ? 'thread' : 'threads'}
+                          </span>
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-xs text-neutral-600 dark:text-neutral-300">
+                          {issue.title}
+                        </p>
+                      </button>
+
+                      <div className="mt-2 flex items-center gap-2 border-t border-neutral-100 pt-2 text-[11px] dark:border-neutral-800/80">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            focusComposerWithToken(`#${issue.code}`)
+                          }
+                          className="font-medium text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white cursor-pointer"
+                        >
+                          + Mention
+                        </button>
+                        <span className="text-neutral-300 dark:text-neutral-700">
+                          ·
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveIssueCode((prev) =>
+                              prev === issue.code ? null : issue.code,
+                            )
+                          }
+                          className="text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200 cursor-pointer"
+                        >
+                          {isFiltered ? 'Clear filter' : 'Filter feed'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </aside>
@@ -948,17 +1140,17 @@ export function ThreadFeedApp() {
         </button>
         <button
           type="button"
-          onClick={() => focusComposerWithIssue()}
+          onClick={() => focusComposerWithToken()}
           className="rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-semibold text-white dark:bg-white dark:text-neutral-950 cursor-pointer"
         >
           + New Thread
         </button>
         <button
           type="button"
-          onClick={() => void refreshData()}
-          className="text-xs font-medium text-neutral-600 dark:text-neutral-400 cursor-pointer"
+          onClick={() => focusComposerWithToken('@ai')}
+          className="text-xs font-semibold text-violet-600 dark:text-violet-400 cursor-pointer"
         >
-          Refresh
+          @ai
         </button>
       </nav>
 

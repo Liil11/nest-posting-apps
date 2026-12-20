@@ -1,5 +1,11 @@
-import { extractIssueCodes } from '@/lib/mentions';
+import {
+  AI_COMPANION_EMAIL,
+  AI_COMPANION_MODEL,
+  extractIssueCodes,
+} from '@/lib/mentions';
 import type {
+  AiRespondResult,
+  AiStatus,
   CommentRecord,
   EnrichedIssue,
   Issue,
@@ -26,12 +32,23 @@ const FALLBACK_USER: User = {
   updatedAt: new Date().toISOString(),
 };
 
+const DEFAULT_AI_STATUS: AiStatus = {
+  configured: false,
+  model: AI_COMPANION_MODEL,
+  handles: ['@ai', '@gemini'],
+  companion: {
+    name: 'Gemini AI',
+    email: AI_COMPANION_EMAIL,
+  },
+};
+
 function buildDataset(
   users: User[],
   projects: Project[],
   issues: Issue[],
   posts: PostRecord[],
   comments: CommentRecord[],
+  aiStatus: AiStatus,
   source: 'api' | 'fallback',
   error?: string,
 ): TrackerDataset {
@@ -140,6 +157,7 @@ function buildDataset(
     projects,
     issues: enrichedIssues,
     threads,
+    aiStatus,
     source,
     apiUrl: API_BASE_URL,
     error,
@@ -291,6 +309,7 @@ function getFallbackDataset(error: string): TrackerDataset {
     issues,
     posts,
     comments,
+    DEFAULT_AI_STATUS,
     'fallback',
     error,
   );
@@ -330,19 +349,39 @@ async function requestJson<T>(
 
 export async function loadTrackerDataset(): Promise<TrackerDataset> {
   try {
-    const [users, projects, issues, posts, comments] = await Promise.all([
-      requestJson<User[]>('/users'),
-      requestJson<Project[]>('/projects'),
-      requestJson<Issue[]>('/issues'),
-      requestJson<PostRecord[]>('/posts'),
-      requestJson<CommentRecord[]>('/comments'),
-    ]);
-    return buildDataset(users, projects, issues, posts, comments, 'api');
+    const [users, projects, issues, posts, comments, aiStatus] =
+      await Promise.all([
+        requestJson<User[]>('/users'),
+        requestJson<Project[]>('/projects'),
+        requestJson<Issue[]>('/issues'),
+        requestJson<PostRecord[]>('/posts'),
+        requestJson<CommentRecord[]>('/comments'),
+        requestJson<AiStatus>('/ai/status').catch(() => DEFAULT_AI_STATUS),
+      ]);
+    return buildDataset(
+      users,
+      projects,
+      issues,
+      posts,
+      comments,
+      aiStatus,
+      'api',
+    );
   } catch (err) {
     const message =
       err instanceof Error ? err.message : 'Unable to reach NestJS backend';
     return getFallbackDataset(message);
   }
+}
+
+export function requestAiReplyApi(
+  postId: string,
+  prompt?: string,
+): Promise<AiRespondResult> {
+  return requestJson<AiRespondResult>('/ai/respond', {
+    method: 'POST',
+    body: JSON.stringify({ postId, ...(prompt ? { prompt } : {}) }),
+  });
 }
 
 export function createPostApi(payload: {

@@ -23,6 +23,21 @@ export function MentionText({
           return <span key={idx}>{segment.value}</span>;
         }
 
+        if (segment.type === 'ai') {
+          return (
+            <span
+              key={idx}
+              title="Gemini 3.5 Flash-Lite AI Companion"
+              className="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-1.5 py-0.5 mx-0.5 align-baseline font-mono text-[12px] font-semibold text-violet-700 dark:border-violet-800/80 dark:bg-violet-950/60 dark:text-violet-300"
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z" />
+              </svg>
+              <span>{segment.raw}</span>
+            </span>
+          );
+        }
+
         const issue = issueMap.get(segment.code);
         if (!issue) {
           return (
