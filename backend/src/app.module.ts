@@ -5,7 +5,12 @@ import { createObserveModule } from '@nestjs/observe';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { CommentsModule } from './comments/comments.module.js';
 import { schema } from './db/schema.js';
+import { IssuesModule } from './issues/issues.module.js';
+import { PostsModule } from './posts/posts.module.js';
+import { ProjectsModule } from './projects/projects.module.js';
+import { UsersModule } from './users/users.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -32,6 +37,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'issue-tracker-backend',
     }),
+    CommentsModule,
+    IssuesModule,
+    PostsModule,
+    ProjectsModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
