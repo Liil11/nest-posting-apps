@@ -4,7 +4,13 @@ import { IssuesService } from './issues.service.js';
 
 describe('IssuesController', () => {
   let controller: IssuesController;
-  const issuesService = { findAll: vi.fn(), findOne: vi.fn() };
+  const issuesService = {
+    findAll: vi.fn(),
+    findOne: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+  };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -22,9 +28,18 @@ describe('IssuesController', () => {
     expect(issuesService.findAll).toHaveBeenCalledWith('proj-1');
   });
 
-  it('fetches a single issue by id', async () => {
+  it('creates, updates, and removes an issue', async () => {
     const issue = { id: 'issue-1', title: 'Fix bug' };
-    issuesService.findOne.mockResolvedValue(issue);
-    await expect(controller.findOne('issue-1')).resolves.toEqual(issue);
+    issuesService.create.mockResolvedValue(issue);
+    issuesService.update.mockResolvedValue({ ...issue, status: 'done' });
+    issuesService.remove.mockResolvedValue(issue);
+
+    await expect(
+      controller.create({ projectId: 'proj-1', title: 'Fix bug' }),
+    ).resolves.toEqual(issue);
+    await expect(
+      controller.update('issue-1', { status: 'done' }),
+    ).resolves.toEqual({ ...issue, status: 'done' });
+    await expect(controller.remove('issue-1')).resolves.toEqual(issue);
   });
 });

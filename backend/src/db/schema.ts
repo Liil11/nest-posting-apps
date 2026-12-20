@@ -89,9 +89,8 @@ export const issues = pgTable(
 
 export const comments = pgTable('comments', {
   id: uuid('id').defaultRandom().primaryKey(),
-  issueId: uuid('issue_id')
-    .notNull()
-    .references(() => issues.id, { onDelete: 'cascade' }),
+  issueId: uuid('issue_id').references(() => issues.id, { onDelete: 'cascade' }),
+  postId: uuid('post_id').references(() => posts.id, { onDelete: 'cascade' }),
   authorId: uuid('author_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),

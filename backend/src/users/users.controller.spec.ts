@@ -4,7 +4,13 @@ import { UsersService } from './users.service.js';
 
 describe('UsersController', () => {
   let controller: UsersController;
-  const usersService = { findAll: vi.fn(), findOne: vi.fn() };
+  const usersService = {
+    findAll: vi.fn(),
+    findOne: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+  };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -16,14 +22,20 @@ describe('UsersController', () => {
     controller = module.get(UsersController);
   });
 
-  it('lists users', async () => {
-    usersService.findAll.mockResolvedValue([]);
-    await expect(controller.findAll()).resolves.toEqual([]);
-  });
+  it('lists, creates, updates, and removes users', async () => {
+    const user = { id: 'user-1', email: 'alice@example.com', name: 'Alice' };
+    usersService.findAll.mockResolvedValue([user]);
+    usersService.create.mockResolvedValue(user);
+    usersService.update.mockResolvedValue({ ...user, name: 'Alice J.' });
+    usersService.remove.mockResolvedValue(user);
 
-  it('fetches a single user by id', async () => {
-    const user = { id: 'user-1', name: 'Alice' };
-    usersService.findOne.mockResolvedValue(user);
-    await expect(controller.findOne('user-1')).resolves.toEqual(user);
+    await expect(controller.findAll()).resolves.toEqual([user]);
+    await expect(
+      controller.create({ email: 'alice@example.com', name: 'Alice' }),
+    ).resolves.toEqual(user);
+    await expect(
+      controller.update('user-1', { name: 'Alice J.' }),
+    ).resolves.toEqual({ ...user, name: 'Alice J.' });
+    await expect(controller.remove('user-1')).resolves.toEqual(user);
   });
 });

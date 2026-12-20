@@ -139,8 +139,9 @@ async function seed() {
       },
     ];
 
+    const seededPosts = [];
     for (const post of samplePosts) {
-      await client.query(
+      const result = await client.query(
         `
         INSERT INTO posts (title, slug, content, excerpt, status, author_id, project_id, published_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -152,6 +153,7 @@ async function seed() {
               project_id = EXCLUDED.project_id,
               published_at = EXCLUDED.published_at,
               updated_at = NOW()
+        RETURNING id, slug
         `,
         [
           post.title,
@@ -164,6 +166,7 @@ async function seed() {
           post.publishedAt,
         ],
       );
+      seededPosts.push(result.rows[0]);
     }
 
     // 4. Seed sample issues (idempotent by project_id + number)
@@ -236,23 +239,25 @@ async function seed() {
       seededIssues.push(result.rows[0]);
     }
 
-    // 5. Seed initial comment if the first issue has none yet
+    // 5. Seed initial comment linked to the first thread & issue if none exists
     const firstIssue = seededIssues[0];
-    if (firstIssue) {
+    const firstPost = seededPosts[0];
+    if (firstIssue && firstPost) {
       const existingComments = await client.query(
-        'SELECT COUNT(*)::int AS count FROM comments WHERE issue_id = $1',
-        [firstIssue.id],
+        'SELECT COUNT(*)::int AS count FROM comments WHERE post_id = $1 OR issue_id = $2',
+        [firstPost.id, firstIssue.id],
       );
       if (existingComments.rows[0].count === 0) {
         await client.query(
           `
-          INSERT INTO comments (issue_id, author_id, body)
-          VALUES ($1, $2, $3)
+          INSERT INTO comments (post_id, issue_id, author_id, body)
+          VALUES ($1, $2, $3, $4)
           `,
           [
+            firstPost.id,
             firstIssue.id,
             clara.id,
-            'Schema and seed script are ready — moving on to controller endpoints next.',
+            'Schema and seed script are ready — moving on to #CORE-1 CRUD endpoints next.',
           ],
         );
       }
