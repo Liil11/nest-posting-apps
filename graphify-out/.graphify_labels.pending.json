@@ -1,5 +1,5 @@
 {
-  "0": "ai.service.ts",
+  "0": "AiService",
   "1": "frontend/package.json",
   "2": "Structure: where code goes, how to organize modules, what to avoid",
   "3": "@nestjs/authentication recipes",
@@ -32,7 +32,7 @@
   "30": "ProjectsService",
   "31": "drizzle-kit",
   "32": "app.e2e-spec.ts",
-  "33": "d.types.ts",
+  "33": "CommentsController",
   "34": "CLAUDE.md",
   "35": "Body",
   "36": "@types/express@^5.0.0",
@@ -42,5 +42,10 @@
   "40": "Post",
   "41": "Injectable",
   "42": "InjectDrizzle",
-  "45": "source-map-support@^0.5.21"
+  "43": "ai.service.ts",
+  "44": "Database",
+  "45": "source-map-support@^0.5.21",
+  "46": "@nestjs/common",
+  "47": "issues.service.ts",
+  "48": "posts.service.ts"
 }

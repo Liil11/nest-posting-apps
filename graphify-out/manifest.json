@@ -59,12 +59,6 @@
     "ast_hash": "eb752a3bb33b6d5bfc79c920c4b81993",
     "semantic_hash": ""
   },
-  "backend/src/types/d.types.ts": {
-    "mtime": 1797317585.0963123,
-    "seen": 1797592208.1345682,
-    "ast_hash": "4484c4e9c17de1c182d764672b72a70f",
-    "semantic_hash": ""
-  },
   "backend/test/app.e2e-spec.ts": {
     "mtime": 1797592097.2272038,
     "seen": 1797592208.1345692,
